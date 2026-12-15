@@ -1,0 +1,32 @@
+@startuml
+autonumber
+actor User
+participant "Web App" as Web
+participant "Auth Service" as Auth
+database "User DB" as User_DB
+database "Tickets DB" as Tickets_DB
+participant Bank
+
+User -> Web: Submit credentials
+Web -> Auth: Authenticate()
+Auth -> User_DB: Find user
+Auth <-- User_DB: User record
+alt Credentials valid
+  Web <-- Auth: 200 OK + token
+  User -> Web: buy tickets
+  Web -> Tickets_DB: create_tickets(account,amount)
+  Tickets_DB -> User_DB: tie_tickets()
+  Web -> Bank: process payment
+  alt successfull purchase
+    Web <-- Bank: 200 OK
+    Web -> User_DB: update_ticket_state()
+    User <-- Web: shows list of tickets \nand their states
+  else purchase failed
+    Web <-- Bank: 403 Forbidden \n(or whatever)
+    User <-- Web: notifies user about incomplete purchase,\nshows tickets with their states
+  end
+else Invalid
+  Web <-- Auth: 401 Unauthorized
+  User <-- Web: Show error
+end
+@enduml
