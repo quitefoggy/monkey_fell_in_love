@@ -1,0 +1,28 @@
+@startuml
+autonumber
+actor User
+participant "Web App" as Web
+participant "Auth Service" as Auth
+database "User DB" as DB
+database "Tickets DB" as Tickets_DB
+
+User -> Web: Submit credentials
+Web -> Auth: Authenticate()
+Auth -> DB: Find user
+Auth <-- DB: User record
+alt Credentials valid
+  Web <-- Auth: 200 OK + token
+  User -> Web: check tickets
+  Web -> Tickets_DB: request ticket list
+  alt User has tickets
+    Web <-- Tickets_DB: 200 OK + list of tickets
+    User <-- Web: shows list of tickets \nand their states
+  else User doesn't have tickets
+    Web <-- Tickets_DB: 404 Not Found
+    User <-- Web: label "no tickets found, \ncontact support if \nsomething isn't right"
+  end
+else Invalid
+  Web <-- Auth: 401 Unauthorized
+  User <-- Web: Show error
+end
+@enduml
