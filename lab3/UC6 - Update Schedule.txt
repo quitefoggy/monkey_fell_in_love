@@ -1,0 +1,34 @@
+@startuml
+autonumber
+actor User
+participant "Web App" as Web
+participant "Auth Service" as Auth
+database "User DB" as DB
+database "Train Schedule DB" as TrSch_DB
+
+User -> Web: Submit credentials
+Web -> Auth: Authenticate()
+Auth -> DB: Find user
+Auth <-- DB: User record
+alt Credentials valid
+  Web <-- Auth: 200 OK + token
+  alt User is worker
+    User <-- Web: show expanded privilege main page
+    User -> Web: schedule editor
+    Web -> TrSch_DB: new schedule
+    TrSch_DB -> TrSch_DB: check for incompatibility
+    alt New schedule is good
+      Web <-- TrSch_DB: 200 OK
+      User <-- Web: show "Schedule correctly updated"
+    else schedule conflicts with previous one
+      Web <-- TrSch_DB: 403 Forbidden
+      User <-- Web: show "New schedule conflicts and didn't apply"
+    end
+  else User isn't worker
+    User <-- Web: Show default main page
+  end
+else Invalid
+  Web <-- Auth: 401 Unauthorized
+  User <-- Web: Show error
+end
+@enduml
