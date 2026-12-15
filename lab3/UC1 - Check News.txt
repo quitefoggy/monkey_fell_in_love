@@ -1,0 +1,17 @@
+@startuml
+autonumber
+actor User
+participant "Web App" as Web
+database "News DB" as News_DB
+
+User -> Web: Looks for news
+Web -> News_DB: get_latest_index()
+News_DB -> News_DB: make list of news
+alt There are news
+  Web <-- News_DB: 200 OK, give news
+  User <-- Web: Show dashboard
+else There are no news
+  Web <-- News_DB: 204 No Content
+  User <-- Web: Show label "no news"
+end
+@enduml
