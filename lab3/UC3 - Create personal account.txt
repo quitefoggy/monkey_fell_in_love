@@ -1,0 +1,27 @@
+@startuml
+autonumber
+actor User
+participant "Web App" as Web
+participant "Auth Service" as Auth
+database "User DB" as DB
+
+User -> Web: Create account, gives info
+Web -> Auth: check_exitence()
+Auth -> DB: Find user
+Auth <-- DB: User record
+alt user with given handle exists
+  Web <-- Auth: 401 Unauthorized
+  User <-- Web: label "such user exists, make different credentials"
+else such user doesn't exist
+  Web <-- Auth: 200 OK
+  Auth -> DB: Create_user()
+  alt DB creates new user
+    Auth <-- DB: 200 OK
+    Web <-- Auth: 200 OK + token
+    User <-- Web: show dashboard
+  else DB failed to create user
+    Web <-- Auth: 401 Unauthorized
+    User <-- Web: label "failed to create new user, contact support"
+  end
+end
+@enduml
