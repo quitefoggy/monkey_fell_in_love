@@ -1,0 +1,28 @@
+@startuml
+autonumber
+actor User
+participant "Web App" as Web
+participant "Auth Service" as Auth
+database "User DB" as DB
+database "News DB" as News_DB
+
+User -> Web: Submit credentials
+Web -> Auth: Authenticate()
+Auth -> DB: Find user
+Auth <-- DB: User record
+alt Credentials valid
+  Web <-- Auth: 200 OK + token
+  alt User is worker
+    User <-- Web: show expanded privilege main page
+    User <-> Web: news editor
+    Web -> News_DB: new/changed record
+    Web <-- News_DB: 200 OK
+    User <-- Web: show "News record correctly updated"
+  else User isn't worker
+    User <-- Web: Show default main page
+  end
+else Invalid
+  Web <-- Auth: 401 Unauthorized
+  User <-- Web: Show error
+end
+@enduml
