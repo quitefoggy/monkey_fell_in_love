@@ -4,29 +4,44 @@ actor User
 participant "Web App" as Web
 participant "Auth Service" as Auth
 database "User DB" as User_DB
+participant "Tickets Service" as TickS
 database "Tickets DB" as Tickets_DB
 participant Bank
+participant "Email Service" as email
 
-User -> Web: Submit credentials
-Web -> Auth: Authenticate()
-Auth -> User_DB: Find user
-Auth <-- User_DB: User record
-alt Credentials valid
+activate User
+User -> Web ++: Submit credentials
+Web -> Auth ++: Authenticate()
+Auth -> User_DB ++: Find user
+Auth <-- User_DB --: User record
+alt#Gold #LightBlue Credentials valid
   Web <-- Auth: 200 OK + token
-  User -> Web: buy tickets
-  Web -> Tickets_DB: create_tickets(account,amount)
-  Tickets_DB -> User_DB: tie_tickets()
-  Web -> Bank: process payment
-  alt successfull purchase
-    Web <-- Bank: 200 OK
-    Web -> User_DB: update_ticket_state()
+  User -> Web: initiates ticket purchase menu
+  User <-- Web: gives menu for route, schedule,\nwagon and seat in it\nalso amount of tickets
+  User -> Web: I want route X, for time Hour:Minute-DD.MM.YYYY,\non wagon A and in seat 34\ngonna buy NOW
+
+  Web -> TickS ++ : create_tickets(account,amount,parameterlist)
+  TickS -> Tickets_DB ++ : "make N tickets for 'account' each with such paramters"
+  TickS <-- Tickets_DB -- : ticket list
+  Web <-- TickS -- : 200 OK
+  Web -> Bank ++: process payment
+  alt#Gold #LightGreen successfull purchase
+    Web <-- Bank : *successfull transaction*
+    Web -> TickS ++ : update_ticket_state(account, ticket list, new statelist)
+    TickS -> Tickets_DB ++: "update state of tickets for those account"
+    TickS <-- Tickets_DB -- : *success*
+    Web <-- TickS --: 200 OK
     User <-- Web: shows list of tickets \nand their states
-  else purchase failed
-    Web <-- Bank: 403 Forbidden \n(or whatever)
-    User <-- Web: notifies user about incomplete purchase,\nshows tickets with their states
+    Web -> email ++: sendNotification("ticket successfully bought")
+    deactivate email
+  else #Pink purchase failed
+    Web <-- Bank --: *couldn't make transaction*
+    User <-- Web: notifies user about incomplete purchase,\nshows tickets with their states\nand untill when you can activate them\nand cost amount
+    Web -> email ++: sendNotification("unactivated tickets, plase pay N amount untill Hour:Minute-DD:MM:YYYY")
+    deactivate email
   end
-else Invalid
-  Web <-- Auth: 401 Unauthorized
+else #Pink Invalid
+  Web <-- Auth --: 401 Unauthorized
   User <-- Web: Show error
 end
 @enduml

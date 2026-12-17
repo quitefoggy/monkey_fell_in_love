@@ -1,0 +1,43 @@
+@startuml
+autonumber
+actor User
+participant "Web App" as Web
+participant "Auth Service" as Auth
+database "User DB" as User_DB
+participant "Tickets Service" as TickS
+database "Tickets DB" as Tickets_DB
+participant Bank
+participant "Email Service" as email
+
+activate User
+User -> Web ++: Submit credentials
+Web -> Auth ++: Authenticate()
+Auth -> User_DB ++: Find user
+Auth <-- User_DB --: User record
+alt#Gold #LightBlue Credentials valid
+  Web <-- Auth: 200 OK + token
+  User -> Web: initiates ticket view menu
+  User <-- Web: page with tickets, and history of purchases
+  User -> Web: I want to pay for tickets A,B, (whatever)
+
+  Web -> Bank ++: process this payment
+  alt#Gold #LightGreen successfull purchase
+    Web <-- Bank : *successfull transaction*
+    Web -> TickS ++ : update_ticket_state(account, ticket list, new statelist)
+    TickS -> Tickets_DB ++: "update state of tickets for those account"
+    TickS <-- Tickets_DB -- : *success*
+    Web <-- TickS --: 200 OK
+    User <-- Web: shows list of tickets \nand their states
+    Web -> email ++: sendNotification("ticket successfully bought")
+    deactivate email
+  else #Pink purchase failed
+    Web <-- Bank --: *couldn't make transaction*
+    User <-- Web: notifies user about incomplete purchase,\nshows tickets with their states\nand untill when you can activate them\nand cost amount
+    Web -> email ++: sendNotification("unactivated tickets, plase pay N amount untill Hour:Minute-DD:MM:YYYY")
+    deactivate email
+  end
+else #Pink Invalid
+  Web <-- Auth --: 401 Unauthorized
+  User <-- Web: Show error
+end
+@enduml
