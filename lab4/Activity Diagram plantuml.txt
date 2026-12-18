@@ -1,0 +1,51 @@
+@startuml
+start
+:user
+initiates purchase;
+:web app
+requests schedule; <<sendSignal>>
+:schedule DB
+returns info; <<acceptEvent>>
+:web app
+returns selection menu;
+:user
+chooses and buys;
+
+while (user still buys/pays for ticket) is (yes)
+  :web app
+  requests transaction in bank; <<sendSignal>>
+  :bank
+  returns info about transaction; <<acceptEvent>>
+
+  if (transaction passed?) is (yes) then
+  :web app
+  shows info to user;
+  :web app
+  send email notification by email service
+  about successfull purchase, with ticket info; <<sendSignal>>
+  else (no)
+  :web app
+  notifies user about incomplete purchase;
+  :web app
+  sends email notification by email service
+  about incomplete purchase, with current ticket states; <<sendSignal>>
+  endif
+
+  if (user has incomplete purchase) is (yes) then
+  :user
+  goes to ticket menu;
+  :web app
+  requests info from Ticket DB; <<sendSignal>>
+  :Ticket DB Service
+  returns info for that account; <<acceptEvent>>
+  :user
+  selects for which unpaid ticket to pay;
+  else (no)
+  endif
+
+endwhile (user paid for everything desired)
+
+stop
+
+
+@enduml
