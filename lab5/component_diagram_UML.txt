@@ -23,9 +23,9 @@ frame "my system"{
 
 
     database "Databases"{
-        database UserDB
-        database TicketDB
+        database TicketsDB
         database ScheduleDB
+        database UserDB
         database NewsDB
         database EmailLogDB
         database TrainDB
@@ -129,13 +129,38 @@ frame "my system"{
         [News Controller] -up- "News API"
 
 
+        portout "SQL out" as Tickets_SQL_out
+        package "Tickets Management"<<package>> {
+            component [Tickets Service]
+            component [Tickets Repository]
 
-        ApiAuth -down-( "auth API"
-        ApiAuth -down-( "checkout API"
-        ApiAuth -down-( "payment methods API"
-        ApiAuth -down-( "IAuth"
+            [Tickets Service] .down.> [Tickets Repository]
+            [Tickets Repository] -down-> Tickets_SQL_out
+            Tickets_SQL_out .down.> TicketsDB
+        }
+
+
+        portout "SQL out" as Train_SQL_out
+        package "Train Management"<<package>> {
+            component [TrainManagement Controller]
+            component [TrainManagement Service]
+            component [TrainManagement Repository]
+
+            [TrainManagement Controller] .down.> [TrainManagement Service]
+            [TrainManagement Service] .down.> [TrainManagement Repository]
+            [TrainManagement Repository] -down-> Train_SQL_out
+            Train_SQL_out .down.> TrainDB
+        }
+        [TrainManagement Controller] -up- "TrainManagement API"
+
+
         ApiAuth -down-( "Schedule API"
         ApiAuth -down-( "News API"
+        ApiAuth -down-( "payment methods API"
+        ApiAuth -down-( "checkout API"
+        ApiAuth -down-( "auth API"
+        ApiAuth -down-( "IAuth"
+        ApiAuth -down-( "TrainManagement API"
 
     }
     webhook_in -up- "Webhook"
