@@ -1,10 +1,19 @@
 @startuml
 
+skinparam databaseBackgroundColor #FFBB55
+skinparam component{
+    backgroundColor<<external>> DarkGray
+    backgroundColor<<backend>> #4F7FFF
+}
+skinparam frame{
+    backgroundColor #007FFF
+}
+skinparam package{
+    backgroundColor<<package>> #7F7FFF
+}
 
-component [<<external>>\nBank/Payment service] as BankService
-
-
-component [<<external>>\nEmail service] as EmailService
+component [Bank/Payment service] <<external>> as BankService
+component [Email service] <<external>> as EmailService
 EmailService - "Email API"
 
 frame "my system"{
@@ -23,7 +32,7 @@ frame "my system"{
         database PaymentsDB
     }
 
-    component "Backend" {
+    component "Backend"<<backend>> {
         portin "HTTP in" as HTTP_in
         portin "webhook in" as webhook_in
         component [API Gateway\n(Auth)] as ApiAuth
@@ -33,7 +42,7 @@ frame "my system"{
 
         portout "SQL out" as Notification_SQL_out
         portout "email out" as Notification_email_out
-        package "Notifications" {
+        package "Notifications"<<package>> {
             component [Notification Service]
             component [Delivery log]
 
@@ -46,7 +55,7 @@ frame "my system"{
 
 
         portout "SQL out" as Auth_SQL_out
-        package "User Auth" {
+        package "User Auth"<<package>> {
             component [Auth Controller]
             component [Auth Service]
             component [User Repository]
@@ -61,7 +70,7 @@ frame "my system"{
 
 
         portout "SQL out" as Checkout_SQL_out
-        package "Payment" {
+        package "Payment"<<package>> {
             component [Payment Method Controller]
             component [Webhook Controller]
             webhook_in -down-> [Webhook Controller]
@@ -93,7 +102,7 @@ frame "my system"{
 
 
         portout "SQL out" as Schedule_SQL_out
-        package "Schedule Management" {
+        package "Schedule Management"<<package>> {
             component [Schedule Controller]
             component [Schedule Service]
             component [Schedule Repository]
@@ -107,7 +116,7 @@ frame "my system"{
 
 
         portout "SQL out" as News_SQL_out
-        package "News Management" {
+        package "News Management"<<package>> {
             component [News Controller]
             component [News Service]
             component [News Repository]
