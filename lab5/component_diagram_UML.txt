@@ -1,0 +1,85 @@
+@startuml
+
+
+component [<<external>>\nBank service] as BankService
+
+
+component [<<external>>\nEmail service] as EmailService
+EmailService - "Email API"
+
+frame "my system"{
+
+    component [WebUI\n(News, Schedule, Authenticate)] as WebUI
+    WebUI -down-( "REST /api"
+
+
+    database "Databases"{
+        database UserDB
+        database PaymentsDB
+        database TicketDB
+        database ScheduleDB
+        database NewsDB
+        database EmailLogDB
+        database TrainDB
+    }
+
+    component "Backend" {
+        portin "HTTP in" as HTTP_in
+
+
+        component [API Gateway\n(Auth)] as ApiAuth
+
+        HTTP_in -down-> ApiAuth
+        HTTP_in -up- "REST /api"
+
+
+        portout "SQL out" as Notification_SQL_out
+        portout "email out" as Notification_email_out
+        package "Notifications" {
+            component [Notification Service]
+            component [Delivery log]
+
+            [Notification Service] .down.> [Delivery log]
+            Notification_SQL_out .down.> EmailLogDB
+        }
+        [Delivery log] -down-> Notification_SQL_out
+        [Notification Service] -left-> Notification_email_out
+        Notification_email_out -down-( "Email API"
+
+        portout "SQL out" as Auth_SQL_out
+        package "User Auth" {
+            component [Auth Controller]
+            component [Auth Service]
+            component [User Repository]
+
+            [Auth Controller] .down.> [Auth Service]
+            [Auth Service] .down.> [User Repository]
+            [User Repository] -down-> Auth_SQL_out
+            Auth_SQL_out .down.> UserDB
+        }
+        [Auth Controller] -up- "auth API"
+        [Auth Service] -up- "IAuth"
+
+
+        portout "SQL out" as Checkout_SQL_out
+        package "Checkout" {
+            component [Checkout Controller]
+            component [Checkout Service]
+            component [Session Repository]
+
+            [Checkout Controller] .down.> [Checkout Service]
+            [Checkout Service] .down.> [Session Repository]
+            [Session Repository] -down-> Checkout_SQL_out
+            Checkout_SQL_out .down.> PaymentsDB
+        }
+        [Checkout Controller] -up- "checkout API"
+
+        ApiAuth -down-( "auth API"
+        ApiAuth -down-( "checkout API"
+        ApiAuth -down-( "IAuth"
+
+    }
+
+}
+
+@enduml
