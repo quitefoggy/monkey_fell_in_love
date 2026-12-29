@@ -1,7 +1,7 @@
 @startuml
 
 
-component [<<external>>\nBank service] as BankService
+component [<<external>>\nBank/Payment service] as BankService
 
 
 component [<<external>>\nEmail service] as EmailService
@@ -15,20 +15,18 @@ frame "my system"{
 
     database "Databases"{
         database UserDB
-        database PaymentsDB
         database TicketDB
         database ScheduleDB
         database NewsDB
         database EmailLogDB
         database TrainDB
+        database PaymentsDB
     }
 
     component "Backend" {
         portin "HTTP in" as HTTP_in
-
-
+        portin "webhook in" as webhook_in
         component [API Gateway\n(Auth)] as ApiAuth
-
         HTTP_in -down-> ApiAuth
         HTTP_in -up- "REST /api"
 
@@ -46,6 +44,7 @@ frame "my system"{
         [Notification Service] -left-> Notification_email_out
         Notification_email_out -down-( "Email API"
 
+
         portout "SQL out" as Auth_SQL_out
         package "User Auth" {
             component [Auth Controller]
@@ -62,23 +61,76 @@ frame "my system"{
 
 
         portout "SQL out" as Checkout_SQL_out
-        package "Checkout" {
+        package "Payment" {
+            component [Payment Method Controller]
+            component [Webhook Controller]
+            webhook_in -down-> [Webhook Controller]
+            component [Payment Service]
+            [Payment Service] -left- "IPayments"
+            component [Payment Repository]
+
             component [Checkout Controller]
             component [Checkout Service]
             component [Session Repository]
 
+            component [Repo Combiner]
+
+            [Payment Method Controller] .right.> [Payment Service]
+            [Webhook Controller] .down.> [Payment Service]
+            [Payment Service] .down.> [Payment Repository]
+            [Checkout Service] -( "IPayments"
+
             [Checkout Controller] .down.> [Checkout Service]
             [Checkout Service] .down.> [Session Repository]
-            [Session Repository] -down-> Checkout_SQL_out
+
+            [Session Repository] .down.> [Repo Combiner]
+            [Payment Repository] .down.> [Repo Combiner]
+            [Repo Combiner] -down-> Checkout_SQL_out
             Checkout_SQL_out .down.> PaymentsDB
         }
         [Checkout Controller] -up- "checkout API"
+        [Payment Method Controller] -up- "payment methods API"
+
+
+        portout "SQL out" as Schedule_SQL_out
+        package "Schedule Management" {
+            component [Schedule Controller]
+            component [Schedule Service]
+            component [Schedule Repository]
+
+            [Schedule Controller] .down.> [Schedule Service]
+            [Schedule Service] .down.> [Schedule Repository]
+            [Schedule Repository] -down-> Schedule_SQL_out
+            Schedule_SQL_out .down.> ScheduleDB
+        }
+        [Schedule Controller] -up- "Schedule API"
+
+
+        portout "SQL out" as News_SQL_out
+        package "News Management" {
+            component [News Controller]
+            component [News Service]
+            component [News Repository]
+
+            [News Controller] .down.> [News Service]
+            [News Service] .down.> [News Repository]
+            [News Repository] -down-> News_SQL_out
+            News_SQL_out .down.> NewsDB
+        }
+        [News Controller] -up- "News API"
+
+
 
         ApiAuth -down-( "auth API"
         ApiAuth -down-( "checkout API"
+        ApiAuth -down-( "payment methods API"
         ApiAuth -down-( "IAuth"
+        ApiAuth -down-( "Schedule API"
+        ApiAuth -down-( "News API"
 
     }
+    webhook_in -up- "Webhook"
+    BankService -up-( "Webhook"
 
 }
 
